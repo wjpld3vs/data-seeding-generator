@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block title %}Configurar generación{% endblock %}
+{% block content %}
+<form class="card-grid" method="post" action="{{ url_for('generate') }}">
+  <section class="card">
+    <div class="section-heading">
+      <h2>Tablas y volumen</h2>
+      <p>Selecciona qué entidades generar y cuántos registros exactos producir por tabla.</p>
+    </div>
+
+    {% for table_name in ["employees", "departments", "dept_emp", "dept_manager", "salaries", "titles"] %}
+    <label class="table-row">
+      <span class="checkbox-group">
+        <input type="checkbox" name="enable_{{ table_name }}" {% if table_name in ["employees", "departments", "dept_emp", "salaries", "titles"] %}checked{% endif %}>
+        <strong>{{ table_name }}</strong>
+      </span>
+      <input type="number" min="0" step="1" name="count_{{ table_name }}" value="{{ default_counts[table_name] }}">
+    </label>
+    {% endfor %}
+
+    <label>
+      <span>Emp_no inicial</span>
+      <input type="number" min="1" name="start_emp_no" value="{{ settings.start_emp_no }}">
+    </label>
+  </section>
+
+  <section class="card">
+    <div class="section-heading">
+      <h2>Fechas y distribución</h2>
+      <p>La aplicación mantiene contratos temporales sin solapamientos inválidos y con edades legales de contratación.</p>
+    </div>
+
+    <div class="two-col">
+      <label>
+        <span>birth_date inicio</span>
+        <input type="date" name="birth_date_start" value="1950-01-01">
+      </label>
+      <label>
+        <span>birth_date fin</span>
+        <input type="date" name="birth_date_end" value="2000-12-31">
+      </label>
+    </div>
+
+    <div class="two-col">
+      <label>
+        <span>hire_date inicio</span>
+        <input type="date" name="hire_date_start" value="1985-01-01">
+      </label>
+      <label>
+        <span>hire_date fin</span>
+        <input type="date" name="hire_date_end" value="2024-12-31">
+      </label>
+    </div>
+
+    <label>
+      <span>Distribución</span>
+      <select name="distribution">
+        <option value="uniform">Uniforme</option>
+        <option value="normal">Normal</option>
+        <option value="custom">Personalizada</option>
+      </select>
+    </label>
+
+    <label>
+      <span>Distribución personalizada (JSON)</span>
+      <textarea name="custom_distribution" rows="4" placeholder="[0.1, 0.2, 0.4, 0.2, 0.1]"></textarea>
+    </label>
+  </section>
+
+  <section class="card">
+    <div class="section-heading">
+      <h2>Motor de salida</h2>
+      <p>El modo streaming reduce memoria; bulk insert agrupa lotes más grandes para exportación o inserción directa.</p>
+    </div>
+
+    <div class="two-col">
+      <label>
+        <span>Seed</span>
+        <input type="number" name="seed" value="42">
+      </label>
+      <label>
+        <span>Batch size</span>
+        <input type="number" min="1" step="1" name="batch_size" value="{{ settings.batch_size }}">
+      </label>
+    </div>
+
+    <div class="two-col">
+      <label>
+        <span>Modo</span>
+        <select name="mode">
+          <option value="streaming">Streaming</option>
+          <option value="bulk_insert">Bulk insert</option>
+        </select>
+      </label>
+      <label>
+        <span>Destino</span>
+        <select name="target">
+          <option value="file">Exportar a archivos</option>
+          <option value="database">Escritura directa a MySQL</option>
+        </select>
+      </label>
+    </div>
+
+    <label>
+      <span>Formato de exportación</span>
+      <select name="export_format">
+        <option value="sql">SQL</option>
+        <option value="csv">CSV</option>
+        <option value="json">JSON Lines</option>
+      </select>
+    </label>
+
+    <div class="checkbox-stack">
+      <label><input type="checkbox" name="use_realistic_names" checked> Nombres realistas</label>
+      <label><input type="checkbox" name="coherent_salaries" checked> Salarios coherentes</label>
+      <label><input type="checkbox" name="valid_relationships" checked> Relaciones válidas</label>
+    </div>
+
+    <button class="primary-button" type="submit">Iniciar generación</button>
+  </section>
+</form>
+
+<section class="card info-panel">
+  <h2>Compatibilidad</h2>
+  <ul>
+    <li>SQL con bloques <code>INSERT INTO</code> masivos para importar con <code>mysql -u root -p &lt; employees.sql</code>.</li>
+    <li>CSV listo para <code>LOAD DATA LOCAL INFILE</code>, incluyendo scripts auxiliares <code>load_*.dump</code>.</li>
+    <li>JSON Lines para pipelines de datos y pruebas de streaming.</li>
+  </ul>
+</section>
+{% endblock %}

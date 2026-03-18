@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Ejecución {{ job_id }}{% endblock %}
+{% block content %}
+<section class="card">
+  <div class="section-heading">
+    <h2>Trabajo {{ job_id }}</h2>
+    <p>La página consulta el estado automáticamente mientras se generan los lotes.</p>
+  </div>
+
+  <div class="status-grid">
+    <div>
+      <span class="metric-label">Estado</span>
+      <strong id="job-status">{{ job.status }}</strong>
+    </div>
+    <div>
+      <span class="metric-label">Tabla actual</span>
+      <strong id="job-table">{{ job.current_table or "-" }}</strong>
+    </div>
+    <div>
+      <span class="metric-label">Registros</span>
+      <strong id="job-count">{{ job.generated_rows }} / {{ job.total_rows }}</strong>
+    </div>
+  </div>
+
+  <div class="progress-shell">
+    <div id="progress-bar" class="progress-bar" style="width: {{ job.progress_percent }}%"></div>
+  </div>
+  <p id="progress-copy">{{ job.progress_percent }}%</p>
+
+  <div id="warnings-block" class="warning-stack"></div>
+  <div id="metrics-block" class="metrics-grid"></div>
+  <div id="downloads-block" class="downloads-grid"></div>
+  <pre id="error-block" class="error-block hidden"></pre>
+</section>
+
+<script>
+  const jobId = "{{ job_id }}";
+
+  function renderMetrics(metrics) {
+    const container = document.getElementById("metrics-block");
+    container.innerHTML = "";
+    Object.entries(metrics || {}).forEach(([key, value]) => {
+      const card = document.createElement("div");
+      card.className = "metric-card";
+      card.innerHTML = `<span class="metric-label">${key}</span><strong>${value}</strong>`;
+      container.appendChild(card);
+    });
+  }
+
+  function renderWarnings(warnings) {
+    const block = document.getElementById("warnings-block");
+    block.innerHTML = "";
+    (warnings || []).forEach((warning) => {
+      const alert = document.createElement("div");
+      alert.className = "flash flash-warning";
+      alert.textContent = warning;
+      block.appendChild(alert);
+    });
+  }
+
+  function renderDownloads(files) {
+    const block = document.getElementById("downloads-block");
+    block.innerHTML = "";
+    (files || []).forEach((file) => {
+      const link = document.createElement("a");
+      link.className = "download-link";
+      link.href = `/downloads/${jobId}/${file}`;
+      link.textContent = file;
+      block.appendChild(link);
+    });
+  }
+
+  async function pollJob() {
+    const response = await fetch(`/api/jobs/${jobId}`);
+    const job = await response.json();
+    document.getElementById("job-status").textContent = job.status;
+    document.getElementById("job-table").textContent = job.current_table || "-";
+    document.getElementById("job-count").textContent = `${job.generated_rows} / ${job.total_rows}`;
+    document.getElementById("progress-copy").textContent = `${job.progress_percent}%`;
+    document.getElementById("progress-bar").style.width = `${job.progress_percent}%`;
+    renderMetrics(job.metrics);
+    renderWarnings(job.warnings);
+    renderDownloads(job.files);
+
+    const errorBlock = document.getElementById("error-block");
+    if (job.error) {
+      errorBlock.classList.remove("hidden");
+      errorBlock.textContent = job.error;
+    }
+
+    if (!["completed", "completed_with_warnings", "failed"].includes(job.status)) {
+      window.setTimeout(pollJob, 1000);
+    }
+  }
+
+  pollJob();
+</script>
+{% endblock %}
