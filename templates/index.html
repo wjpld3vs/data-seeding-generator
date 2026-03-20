@@ -116,8 +116,39 @@
       <label><input type="checkbox" name="valid_relationships" checked> Relaciones válidas</label>
     </div>
 
-    <button class="primary-button" type="submit">Iniciar generación</button>
   </section>
+
+  <section class="card card--full">
+    <div class="section-heading">
+      <h2>Datos sucios</h2>
+      <p>Inyecta un porcentaje de registros con valores nulos, formatos incorrectos o datos fuera de rango para pruebas de calidad.</p>
+    </div>
+
+    <div class="two-col">
+      <label>
+        <span>Porcentaje global (%)</span>
+        <input type="number" min="0" max="100" step="0.1" name="dirty_data_percent" value="0">
+      </label>
+      <div></div>
+    </div>
+
+    <p style="color:var(--muted);font-size:0.9rem;margin:0 0 12px;">
+      Sobrescribe el porcentaje global para tablas individuales. Déjalos vacíos para usar el valor global.
+    </p>
+
+    <div class="dirty-table-grid">
+      {% for table_name in ["employees", "departments", "dept_emp", "dept_manager", "salaries", "titles"] %}
+      <label class="table-row">
+        <span><strong>{{ table_name }}</strong></span>
+        <input type="number" min="0" max="100" step="0.1" name="dirty_data_{{ table_name }}" placeholder="global">
+      </label>
+      {% endfor %}
+    </div>
+  </section>
+
+  <div class="form-actions">
+    <button class="primary-button" type="submit">Iniciar generación</button>
+  </div>
 </form>
 
 <section class="card info-panel">

@@ -14,6 +14,7 @@ from generators import (
 )
 from services.db_writer import WriterFactory
 from services.validator import validate_generation_relationships
+from utils.dirty import DirtyDataInjector
 from utils.faker_provider import NameProvider
 
 
@@ -38,10 +39,16 @@ class GenerationService:
             departments = list(generate_departments(config.department_count)) if needs_departments else []
             validate_generation_relationships(config, departments)
 
+            dirty_injector = DirtyDataInjector(
+                seed=config.seed,
+                dirty_percent=config.dirty_data_percent,
+                dirty_tables=config.dirty_data_tables,
+            )
             writer_factory = WriterFactory(self.settings, config, output_dir)
             total_rows = sum(config.table_counts[table] for table in config.selected_tables)
             generated_rows = 0
             created_files = []
+            dirty_row_counts: dict[str, int] = {}
 
             for table_name in TABLE_ORDER:
                 if table_name not in config.selected_tables:
@@ -54,8 +61,10 @@ class GenerationService:
                 buffer: list[dict] = []
                 flush_size = config.batch_size if config.mode == "bulk_insert" else min(config.batch_size, 1000)
 
+                table_dirty_count = 0
                 self.job_store.update_progress(job_id, current_table=table_name)
-                for row in generator:
+                for row_index, row in enumerate(generator):
+                    row = dirty_injector.dirty_row(table_name, row, row_index)
                     buffer.append(row)
                     if len(buffer) >= flush_size:
                         writer.write_rows(buffer)
@@ -84,6 +93,7 @@ class GenerationService:
                         current_table=table_name,
                         table_progress={table_name: table_generated, "expected": table_total},
                     )
+                dirty_row_counts[table_name] = table_dirty_count
                 writer.close()
                 if writer.output_path is not None:
                     created_files.append(writer.output_path.name)

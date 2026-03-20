@@ -57,6 +57,8 @@ class GenerationConfig:
     export_format: str = "sql"
     target: str = "file"
     start_emp_no: int = SETTINGS.start_emp_no
+    dirty_data_percent: float = 0.0
+    dirty_data_tables: dict[str, float] = field(default_factory=dict)
 
     @property
     def employee_count(self) -> int:

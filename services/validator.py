@@ -92,6 +92,13 @@ def build_generation_config(form_data, settings: AppSettings) -> GenerationConfi
 
     seed = int(form_data.get("seed", "42"))
 
+    dirty_data_percent = _parse_percent(form_data.get("dirty_data_percent", "0"), "dirty_data_percent")
+    dirty_data_tables = {}
+    for table in selected_tables:
+        raw = form_data.get(f"dirty_data_{table}", "").strip()
+        if raw:
+            dirty_data_tables[table] = _parse_percent(raw, f"dirty_data_{table}")
+
     return GenerationConfig(
         selected_tables=selected_tables,
         table_counts=table_counts,
@@ -110,6 +117,8 @@ def build_generation_config(form_data, settings: AppSettings) -> GenerationConfi
         export_format=export_format,
         target=target,
         start_emp_no=int(form_data.get("start_emp_no", settings.start_emp_no)),
+        dirty_data_percent=dirty_data_percent,
+        dirty_data_tables=dirty_data_tables,
     )
 
 
@@ -131,6 +140,16 @@ def _parse_date(value: str | None, field_name: str) -> date:
         return date.fromisoformat(value)
     except ValueError as exc:
         raise ValidationError(f"Fecha inválida en {field_name}.") from exc
+
+
+def _parse_percent(value: str, field_name: str) -> float:
+    try:
+        parsed = float(value)
+    except (TypeError, ValueError) as exc:
+        raise ValidationError(f"El campo {field_name} debe ser numérico.") from exc
+    if parsed < 0 or parsed > 100:
+        raise ValidationError(f"El campo {field_name} debe estar entre 0 y 100.")
+    return parsed
 
 
 def _positive_int(value: str, field_name: str) -> int:
